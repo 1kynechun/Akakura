@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2026 赤倉滑雪自由行 (雲端同步版)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      --primary-dark: #1A365D;
+      --accent-sky: #E2F1FF;
+      --bg: #F7FAFC;
+      --card-bg: #FFFFFF;
+      --border: #CBD5E1;
+      --text-main: #1E293B;
+      --text-muted: #64748B;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      margin: 0;
+      padding: 12px;
+      padding-bottom: 60px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* 下雪特效 CSS */
+    .snowflake {
+      position: fixed;
+      top: -10px;
+      background: #FFFFFF;
+      border-radius: 50%;
+      pointer-events: none;
+      animation: fall linear infinite;
+      z-index: 9999;
+      opacity: 0.8;
+      box-shadow: 0 0 5px rgba(255, 255, 255, 0.8);
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(-10px) translateX(0); }
+      50% { transform: translateY(50vh) translateX(20px); }
+      100% { transform: translateY(105vh) translateX(-20px); }
+    }
+
+    .container { max-width: 600px; margin: 0 auto; width: 100%; position: relative; z-index: 2; }
+    
+    .header { 
+      background: var(--card-bg); 
+      padding: 16px; 
+      border-radius: 12px; 
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(26, 54, 93, 0.04); 
+      margin-bottom: 12px; 
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px; }
+    .logo-title-area { display: flex; align-items: center; gap: 8px; }
+    .brand-logo { width: 32px; height: 32px; background: var(--primary-dark); color: var(--accent-sky); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.8rem; flex-shrink: 0; }
+    .header h1 { margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--primary-dark); }
+    
+    /* 右上方通知中心與選單按鈕群組 */
+    .header-right-tools { display: flex; align-items: center; gap: 6px; }
+    .notification-bell-btn { background: #FFF; border: 1px solid var(--border); color: var(--primary-dark); border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; flex-shrink: 0; }
+    .notification-bell-btn svg { width: 18px; height: 18px; stroke: var(--primary-dark); fill: none; stroke-width: 2; }
+    .notification-dot { position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; background-color: #E53935; border-radius: 50%; border: 1px solid #FFF; display: none; }
+    .notification-dot.active { display: block; }
+
+    .user-select-circles { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .user-circle-btn { min-width: 38px; height: 38px; padding: 0 4px; border-radius: 19px; border: 1px solid var(--border); background: #FFF; color: var(--primary-dark); font-weight: 500; font-size: 0.7rem; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; flex-shrink: 0; white-space: nowrap; }
+    .user-circle-btn.active { background: var(--primary-dark); color: var(--accent-sky); border-color: var(--primary-dark); }
+
+    .rate-status { font-size: 0.75rem; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px; }
+    .sync-badge { font-size: 0.75rem; background: #E2F1FF; color: #1A365D; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
+
+    .weather-box {
+      background: var(--accent-sky);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin: 8px 0 12px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--primary-dark);
+      font-size: 0.85rem;
+    }
+    .weather-temp { font-weight: bold; }
+
+    .hotel-checkin-card {
+      background: #F0F7FF;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+      color: var(--primary-dark);
+    }
+    .hotel-checkin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 4px; }
+    .hotel-checkin-title { font-weight: bold; font-size: 0.9rem; word-break: break-all; }
+    .btn-hotel-action { background: var(--primary-dark); color: white; border: none; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; cursor: pointer; flex-shrink: 0; }
+    .btn-hotel-show { background: var(--text-muted); color: white; border: none; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; cursor: pointer; flex-shrink: 0; }
+
+    /* 行程備註互動化區塊樣式 */
+    .memo-section { background: #FFFBEB; border: 1px solid #FDE68A; padding: 8px 10px; border-radius: 6px; margin-top: 6px; font-size: 0.8rem; color: #92400E; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .memo-text-content { flex: 1; word-break: break-all; }
+    .memo-action-group { display: flex; gap: 4px; flex-shrink: 0; }
+    .btn-memo-action { background: none; border: none; font-size: 0.75rem; cursor: pointer; padding: 2px 4px; border-radius: 4px; }
+    .btn-memo-edit { color: #B45309; }
+    .btn-memo-delete { color: #DC2626; }
+
+    .nav-tabs { display: flex; gap: 4px; margin-bottom: 12px; overflow-x: auto; padding-bottom: 4px; width: 100%; }
+    .nav-tabs button { 
+      flex: 1; 
+      min-width: 65px; 
+      padding: 8px 4px; 
+      border: 1px solid var(--border); 
+      background: white; 
+      color: var(--text-main);
+      border-radius: 8px; 
+      font-weight: 500; 
+      font-size: 0.8rem; 
+      cursor: pointer; 
+      white-space: nowrap; 
+    }
+    .nav-tabs button.active { background: var(--primary-dark); color: var(--accent-sky); border-color: var(--primary-dark); }
+
+    .card { background: var(--card-bg); padding: 16px; border-radius: 12px; margin-bottom: 12px; border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0,0,0,0.02); overflow: hidden; }
+    
+    .day-selector { display: flex; overflow-x: auto; gap: 4px; padding-bottom: 6px; margin-bottom: 12px; }
+    .day-btn { min-width: 50px; padding: 6px; background: #E2E8F0; border: none; border-radius: 6px; font-size: 0.8rem; text-align: center; cursor: pointer; color: var(--primary-dark); flex-shrink: 0; }
+    .day-btn.active { background: var(--primary-dark); color: white; }
+
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 0.8rem; font-weight: 500; margin-bottom: 4px; color: var(--text-muted); }
+    .form-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .form-row .form-group { flex: 1; min-width: 120px; }
+    input, select, textarea { width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px; box-sizing: border-box; font-size: 0.85rem; background: #FFF; color: var(--text-main); font-family: 'Noto Sans TC', sans-serif; }
+    
+    .btn-submit { width: 100%; background: var(--primary-dark); color: white; border: none; padding: 10px; border-radius: 6px; font-weight: 500; cursor: pointer; font-size: 0.9rem; }
+    .btn-export { background: var(--accent-sky); color: var(--primary-dark); border: 1px solid var(--border); padding: 6px 10px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; font-weight: 500; }
+    .btn-flight { background: #F0F7FF; color: var(--primary-dark); border: 1px solid var(--border); padding: 6px 10px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; font-weight: 500; }
+    .btn-move-in { background: #E8F5E9; color: #2E7D32; border: none; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; cursor: pointer; }
+
+    .itinerary-table-header { display: flex; justify-content: space-between; align-items: center; background: #E2E8F0; padding: 6px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: bold; color: var(--primary-dark); margin-bottom: 8px; }
+    .timeline-item { 
+      margin-bottom: 8px; 
+      padding: 8px 10px; 
+      border-left: 3px solid var(--primary-dark); 
+      background: #FAFAFA;
+      border-radius: 0 6px 6px 0;
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center; 
+      gap: 8px;
+    }
+    .item-order-input { width: 36px; text-align: center; font-size: 0.8rem; padding: 2px; border: 1px solid var(--border); border-radius: 4px; flex-shrink: 0; }
+    .timeline-content { flex: 1; word-break: break-word; font-size: 0.85rem; min-width: 0; }
+    .map-link { color: var(--primary-dark); text-decoration: none; font-weight: 500; }
+    .transit-info { font-size: 0.8rem; color: var(--text-muted); background: var(--accent-sky); padding: 4px 8px; border-radius: 4px; }
+    .flight-info-box { background: var(--accent-sky); padding: 8px 12px; border-radius: 6px; margin: 8px 0; font-size: 0.85rem; color: var(--primary-dark); }
+    
+    .btn-action-group { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+    .btn-edit-item { background: none; border: none; color: var(--text-muted); font-size: 0.8rem; cursor: pointer; padding: 0; }
+    
+    /* 聊天 Icon 與小紅點 */
+    .msg-icon-btn { background: none; border: none; cursor: pointer; padding: 2px; position: relative; display: flex; align-items: center; justify-content: center; }
+    .msg-icon-svg { width: 18px; height: 18px; stroke: var(--primary-dark); fill: none; stroke-width: 2; transition: transform 0.1s; }
+    .unread-dot { position: absolute; top: 0px; right: 0px; width: 8px; height: 8px; background-color: #E53935; border-radius: 50%; border: 1px solid #FFF; display: none; }
+    .unread-dot.active { display: block; }
+
+    .backup-section { background: #F1F5F9; border: 1px dashed var(--border); padding: 10px; border-radius: 8px; margin-top: 12px; }
+    .backup-title { font-size: 0.85rem; font-weight: 500; color: var(--primary-dark); margin-bottom: 6px; }
+
+    .item-card { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); gap: 8px; }
+    .item-card.settled { opacity: 0.5; background: #F4F4F4; }
+    .badge { font-size: 0.7rem; padding: 2px 4px; background: #E2E8F0; color: var(--primary-dark); border-radius: 3px; }
+    .badge-cat { font-size: 0.7rem; padding: 2px 6px; background: var(--accent-sky); color: var(--primary-dark); border-radius: 3px; display: inline-flex; align-items: center; gap: 3px; font-weight: 500; }
+    .badge-cat svg { width: 12px; height: 12px; stroke: var(--primary-dark); fill: none; stroke-width: 2; }
+    
+    .money-icon-inline { width: 14px; height: 14px; vertical-align: -2px; stroke: var(--primary-dark); fill: none; stroke-width: 2; margin-right: 2px; }
+
+    .btn-delete { color: #C62828; background: none; border: none; font-size: 0.8rem; cursor: pointer; padding: 0; }
+
+    .total-cost-box { background: var(--accent-sky); border-radius: 8px; padding: 10px; margin-bottom: 12px; }
+    .total-cost-title { font-size: 0.85rem; font-weight: 500; color: var(--primary-dark); margin-bottom: 6px; text-align: center; }
+    .total-cost-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; text-align: center; }
+    .total-cost-item .name { font-size: 0.8rem; }
+    .total-cost-item .val { font-size: 0.95rem; font-weight: bold; color: var(--primary-dark); word-break: break-all; }
+
+    .chart-container { position: relative; width: 100%; max-width: 240px; margin: 0 auto 16px auto; }
+
+    .currency-switch-bar { display: flex; justify-content: flex-end; margin-bottom: 8px; gap: 4px; }
+    .currency-switch-btn { padding: 4px 8px; font-size: 0.75rem; border: 1px solid var(--border); background: white; color: var(--primary-dark); border-radius: 4px; cursor: pointer; }
+    .currency-switch-btn.active { background: var(--primary-dark); color: var(--accent-sky); border-color: var(--primary-dark); }
+
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(26,54,93,0.4); z-index: 1000; justify-content: center; align-items: center; padding: 12px; box-sizing: border-box; }
+    .modal-content { background: white; width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; border-radius: 12px; padding: 20px; position: relative; }
+    .close-modal { position: absolute; top: 10px; right: 12px; background: none; border: none; font-size: 1rem; cursor: pointer; color: var(--primary-dark); }
+
+    .export-card-view { font-family: 'Noto Sans TC', sans-serif; color: var(--text-main); background: #fff; padding: 10px; }
+    .export-header { text-align: center; margin-bottom: 16px; }
+    .export-header h2 { font-size: 1.4rem; font-weight: 700; margin: 0; color: var(--primary-dark); }
+    .export-timeline { border-left: 2px solid var(--primary-dark); margin-left: 50px; padding-left: 16px; }
+    .export-item { position: relative; margin-bottom: 16px; }
+    .export-time { position: absolute; left: -65px; top: 0; font-size: 0.8rem; font-weight: bold; width: 45px; text-align: right; color: var(--text-muted); }
+    .export-title { font-size: 0.9rem; font-weight: 500; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="header-top">
+      <div class="logo-title-area">
+        <div class="brand-logo">赤</div>
+        <h1>2026 赤倉滑雪自由行 (2/13-2/21)</h1>
+      </div>
+      
+      <!-- 畫面右上方：通知中心區塊 (單色 Icon 與紅點提示) -->
+      <div class="header-right-tools">
+        <button class="notification-bell-btn" onclick="openNotificationModal()" title="通知中心">
+          <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+          <span class="notification-dot" id="notificationDot"></span>
+        </button>
+        <div class="user-select-circles">
+          <div id="circle-Ally" class="user-circle-btn active" onclick="changeCurrentUser('Ally')">Ally</div>
+          <div id="circle-Lewis" class="user-circle-btn" onclick="changeCurrentUser('Lewis')">Lewis</div>
+          <div id="circle-Adam" class="user-circle-btn" onclick="changeCurrentUser('Adam')">Adam</div>
+          <div id="circle-Owen" class="user-circle-btn" onclick="changeCurrentUser('Owen')">Owen</div>
+        </div>
+      </div>
+    </div>
+    <div class="rate-status">
+      <span id="rateStatus">匯率載入中...</span>
+      <span class="sync-badge">☁️ 雲端同步中</span>
+    </div>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="active" onclick="switchTab('itinerary')">行程總覽</button>
+    <button onclick="switchTab('shopping')">即時匯率</button>
+    <button onclick="switchTab('expense')">記帳</button>
+    <button onclick="switchTab('settlement')">結算</button>
+  </div>
+
+  <!-- Tab 1: 行程總覽 -->
+  <div id="tab-itinerary" class="tab-content">
+    <div class="card">
+      <div class="day-selector" id="dayButtons"></div>
+      <div id="hotelCheckinSection"></div>
+
+      <!-- 行程備註區塊 (支援編輯/刪除) -->
+      <div id="dayMemoContainer"></div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:8px; flex-wrap:wrap;">
+        <button class="btn-flight" onclick="openFlightModal()">個人航班設定</button>
+        <button class="btn-export" onclick="openExportModal()">匯出圖卡</button>
+      </div>
+      
+      <div style="margin-top: 12px;">
+        <div class="itinerary-table-header">
+          <span>序號 / 時間 / 行程內容</span>
+          <span>操作 / 排序</span>
+        </div>
+        <div id="dayContent"></div>
+      </div>
+
+      <div class="backup-section">
+        <div class="backup-title">Day <span id="backupDayNum">1</span> 赤倉備用雪場/餐廳口袋名單</div>
+        <div id="backupEventsList"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size: 0.9rem; margin-top:0;">新增行程點</h3>
+      <div class="form-row">
+        <div class="form-group" style="flex:1;">
+          <label>時間</label>
+          <input type="text" id="customTime" placeholder="08:30">
+        </div>
+        <div class="form-group" style="flex:2;">
+          <label>地點名稱</label>
+          <input type="text" id="customTitle" placeholder="赤倉溫泉滑雪場 / 租雪具" oninput="syncMapQuery(this.value)">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Google Map 關鍵字</label>
+        <input type="text" id="customMapQuery" placeholder="Akakura Ski">
+      </div>
+      <div class="form-row">
+        <button class="btn-submit" style="flex:1;" onclick="addCustomEvent(false)">加入今日行程</button>
+        <button class="btn-submit" style="flex:1; background:var(--text-muted);" onclick="addCustomEvent(true)">放入備用區</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 2: 即時匯率換算 -->
+  <div id="tab-shopping" class="tab-content" style="display:none;">
+    <div class="card" style="background: #E2F1FF;">
+      <h3 style="font-size:1rem; margin-top:0; color:var(--primary-dark);">💱 即時匯率換算工具</h3>
+      <p style="font-size:0.8rem; color:var(--text-muted);">輸入任一金額，將自動依當前匯率進行即時換算：</p>
+      <div class="form-row" style="margin-top: 12px;">
+        <div class="form-group">
+          <label>日幣 (JPY)</label>
+          <input type="number" id="calcJPY" placeholder="例: 5000" oninput="convertCurrency('JPY')">
+        </div>
+        <div class="form-group">
+          <label>台幣 (TWD)</label>
+          <input type="number" id="calcTWD" placeholder="例: 1050" oninput="convertCurrency('TWD')">
+        </div>
+      </div>
+      <div style="font-size: 0.75rem; color: var(--primary-dark); text-align: right; margin-top:6px;" id="calcRateTip">使用當前匯率進行換算</div>
+    </div>
+  </div>
+
+  <!-- Tab 3: 記帳 -->
+  <div id="tab-expense" class="tab-content" style="display:none;">
+    <div class="card">
+      <h3 style="font-size:0.9rem; margin-top:0;">新增赤倉消費</h3>
+      <div class="form-group">
+        <label>消費項目</label>
+        <input type="text" id="expTitle" placeholder="赤倉雪票 / 租借雪具 / 溫泉晚餐">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>類別</label>
+          <select id="expCategory">
+            <option value="食">食 (山中食堂/居酒屋)</option>
+            <option value="衣">衣 (雪衣/裝備)</option>
+            <option value="住">住 (赤倉溫泉住宿)</option>
+            <option value="行">行 (雪場接駁/包車)</option>
+            <option value="育">育 (雪票/教練/課程)</option>
+            <option value="樂">樂 (雪具租借/置物櫃)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>幣別</label>
+          <select id="currency" onchange="toggleRateInput()">
+            <option value="JPY">日幣 (JPY)</option>
+            <option value="TWD">台幣 (TWD)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>金額</label>
+          <input type="number" id="expAmount" placeholder="5000">
+        </div>
+        <div class="form-group" id="rateGroup">
+          <label>匯率</label>
+          <input type="number" id="expRate" step="0.0001">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>支付方式</label>
+          <select id="payMethod">
+            <option value="現金">現金</option>
+            <option value="刷卡">刷卡</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>代墊人</label>
+          <select id="payer">
+            <option value="Ally">Ally</option>
+            <option value="Lewis">Lewis</option>
+            <option value="Adam">Adam</option>
+            <option value="Owen">Owen</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>分攤對象（預設全選）</label>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap; background: #F8FAFC; padding: 10px; border-radius: 6px; border: 1px solid var(--border);">
+          <label style="display: inline-flex; align-items: center; gap: 4px; font-weight: normal; cursor: pointer;"><input type="checkbox" name="splitMember" value="Ally" checked> Ally</label>
+          <label style="display: inline-flex; align-items: center; gap: 4px; font-weight: normal; cursor: pointer;"><input type="checkbox" name="splitMember" value="Lewis" checked> Lewis</label>
+          <label style="display: inline-flex; align-items: center; gap: 4px; font-weight: normal; cursor: pointer;"><input type="checkbox" name="splitMember" value="Adam" checked> Adam</label>
+          <label style="display: inline-flex; align-items: center; gap: 4px; font-weight: normal; cursor: pointer;"><input type="checkbox" name="splitMember" value="Owen" checked> Owen</label>
+        </div>
+      </div>
+
+      <button class="btn-submit" onclick="addExpense()">儲存紀錄</button>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size:0.9rem; margin-top:0;">消費明細</h3>
+      <div id="expenseList"></div>
+    </div>
+  </div>
+
+  <!-- Tab 4: 結算 -->
+  <div id="tab-settlement" class="tab-content" style="display:none;">
+    <div class="card">
+      <div class="currency-switch-bar">
+        <button id="settleCurTWD" class="currency-switch-btn active" onclick="setSettlementCurrency('TWD')">台幣 (TWD)</button>
+        <button id="settleCurJPY" class="currency-switch-btn" onclick="setSettlementCurrency('JPY')">日幣 (JPY)</button>
+      </div>
+
+      <div class="total-cost-box">
+        <div class="total-cost-title" id="totalCostTitle">個人總花費估算 (NT$)</div>
+        <div class="total-cost-grid" id="totalCostGrid"></div>
+      </div>
+
+      <h3 style="font-size:0.9rem; text-align:center; margin-bottom:4px;" id="chartTitle">赤倉消費分類分析 (NT$)</h3>
+      <div class="chart-container">
+        <canvas id="categoryChart"></canvas>
+      </div>
+
+      <h3 style="font-size:0.9rem;">拆帳結算</h3>
+      <div id="settlementResult"></div>
+      <button onclick="clearCloudData()" style="margin-top:16px; background:#C62828; color:white; border:none; padding:8px; border-radius:6px; font-size:0.8rem; width:100%;">重設雲端資料</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 區塊 -->
+<!-- 通知中心 Modal -->
+<div class="modal-overlay" id="notificationModal">
+  <div class="modal-content">
+    <button class="close-modal" onclick="closeNotificationModal()">✕</button>
+    <h3 style="font-size:0.95rem; margin-top:0; color:var(--primary-dark);">🔔 團隊動態通知中心</h3>
+    <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:12px;">追蹤誰新增了費用、誰新增了行程與成員留言：</div>
+    <div id="notificationListContent" style="display:flex; flex-direction:column; gap:8px; max-height:300px; overflow-y:auto;">
+      <!-- 動態帶入通知 -->
+    </div>
+  </div>
+</div>
+
+<!-- 編輯行程備註 Modal -->
+<div class="modal-overlay" id="memoModal">
+  <div class="modal-content">
+    <button class="close-modal" onclick="closeMemoModal()">✕</button>
+    <h3 style="font-size:0.95rem; margin-top:0;">編輯 Day <span id="memoModalDayNum">1</span> 行程備註</h3>
+    <div class="form-group">
+      <label>備註內容說明</label>
+      <textarea id="memoModalInput" rows="4" placeholder="輸入裝備檢查、集合地點或注意事項..."></textarea>
+    </div>
+    <button class="btn-submit" onclick="saveMemoData()">儲存備註</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="flightModal">
+  <div class="modal-content">
+    <button class="close-modal" onclick="closeFlightModal()">✕</button>
+    <h3 style="font-size:0.95rem; margin-top:0;">設定 [<span id="flightUserTitle">Ally</span>] 的航班</h3>
+    <div class="form-group">
+      <label>去程航班</label>
+      <input type="text" id="flightDepart" placeholder="長榮 BR198 08:30">
+    </div>
+    <div class="form-group">
+      <label>回程航班</label>
+      <input type="text" id="flightReturn" placeholder="長榮 BR197 15:00">
+    </div>
+    <button class="btn-submit" onclick="saveFlightData()">儲存</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="hotelModal">
+  <div class="modal-content">
+    <button class="close-modal" onclick="closeHotelModal()">✕</button>
+    <h3 style="font-size:0.95rem; margin-top:0;">編輯 Day <span id="hotelModalDayNum">1</span> 赤倉住宿/雪場飯店</h3>
+    <div class="form-group">
+      <label>飯店/雪場名稱</label>
+      <input type="text" id="hotelModalName">
+    </div>
+    <div class="form-group">
+      <label>地址</label>
+      <input type="text" id="hotelModalAddress">
+    </div>
+    <div class="form-group">
+      <label>Check-in / 雪具寄放資訊</label>
+      <textarea id="hotelModalInfo" rows="3"></textarea>
+    </div>
+    <button class="btn-submit" onclick="saveHotelData()">儲存</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="showHotelModal">
+  <div class="modal-content" style="background:#F0F7FF;">
+    <button class="close-modal" onclick="closeShowHotelModal()">✕</button>
+    <div style="font-size:0.95rem; font-weight:bold; color:var(--primary-dark); margin-bottom:8px;">赤倉住宿與雪場資訊</div>
+    <div id="showHotelContent" style="font-size:0.85rem; line-height:1.5; background:white; padding:12px; border-radius:6px; border:1px solid var(--border);"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="editEventModal">
+  <div class="modal-content">
+    <button class="close-modal" onclick="closeEditEventModal()">✕</button>
+    <h3 style="font-size:0.95rem; margin-top:0;">編輯行程</h3>
+    <div class="form-group">
+      <label>時間</label>
+      <input type="text" id="editEventTime">
+    </div>
+    <div class="form-group">
+      <label>名稱</label>
+      <input type="text" id="editEventTitle">
+    </div>
+    <div class="form-group">
+      <label>Google Map 關鍵字</label>
+      <input type="text" id="editEventMap">
+    </div>
+    <button class="btn-submit" onclick="saveEditEvent()">儲存</button>
+  </div>
+</div>
+
+<!-- 聊天與回覆討論 Modal (支援編輯與刪除回覆留言) -->
+<div class="modal-overlay" id="replyModal">
+  <div class="modal-content">
+    <button class="close-modal" onclick="closeReplyModal()">✕</button>
+    <h3 style="font-size:0.95rem; margin-top:0;">赤倉行程與滑雪討論</h3>
+    <div id="replyListContent" style="max-height:180px; overflow-y:auto; margin-bottom:10px; font-size:0.85rem; background:#FAFAFA; padding:8px; border-radius:6px; border:1px solid var(--border);"></div>
+    <div class="form-group">
+      <label>新增回覆 (<span id="replyUserTag">Ally</span>)</label>
+      <input type="text" id="replyInputText" placeholder="輸入裝備、集合或雪道意見...">
+    </div>
+    <button class="btn-submit" onclick="submitReply()">送出回覆</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="exportModal">
+  <div class="modal-content">
+    <button class="close-modal" onclick="closeExportModal()">✕</button>
+    <div id="exportPrintArea" class="export-card-view">
+      <div class="export-header">
+        <h2>Akakura Ski Trip</h2>
+        <p id="exportDaySubtitle" style="margin:4px 0 0 0; font-weight:500; font-size:0.85rem;"></p>
+      </div>
+      <div class="export-timeline" id="exportTimelineContent"></div>
+    </div>
+    <button class="btn-submit" style="margin-top:16px;" onclick="window.print()">列印 / 存成 PDF</button>
+  </div>
+</div>
+
+<!-- Firebase Modular SDK Script -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
+  import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDA7DTKJRRbAutyy0reRIDShLRebik29Rc",
+    authDomain: "newosaka-93a44.firebaseapp.com",
+    projectId: "newosaka-93a44",
+    storageBucket: "newosaka-93a44.firebasestorage.app",
+    messagingSenderId: "156122355005",
+    appId: "1:156122355005:web:85ba19a95ccb79bd966154",
+    measurementId: "G-433Y8HDC4N"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const docRef = doc(db, "trips", "akakura_trip_2026_v1");
+
+  const weatherHistoryData = {
+    1: { loc: "抵達日本/移動至赤倉", temp: "-3°C - 2°C", desc: "降雪機率高，注意保暖。" },
+    2: { loc: "赤倉溫泉滑雪場 Day 1", temp: "-6°C - 0°C", desc: "粉雪極佳，適合盡情滑行。" },
+    3: { loc: "赤倉溫泉滑雪場 Day 2", temp: "-5°C - 1°C", desc: "晴朗好天氣，視野清晰。" },
+    4: { loc: "赤倉觀光度假村滑雪", temp: "-7°C - -1°C", desc: "氣溫偏低，享受粉雪。" },
+    5: { loc: "赤倉滑雪場 Day 4", temp: "-4°C - 2°C", desc: "多雲時晴，適合練功。" },
+    6: { loc: "赤倉滑雪場 Day 5", temp: "-5°C - 0°C", desc: "雪況良好，雪道暢滑。" },
+    7: { loc: "赤倉滑雪場 Day 6", temp: "-3°C - 2°C", desc: "輕鬆滑雪、泡溫泉日。" },
+    8: { loc: "赤倉前往市區移動", temp: "-1°C - 5°C", desc: "移動日，準備採買。" },
+    9: { loc: "市區採買/快樂返台", temp: "2°C - 8°C", desc: "舒適，搭機返回。" }
+  };
+
+  const defaultItineraryData = [
+    { 
+      day: 1, date: "2/13 (五)", hotel: "赤倉溫泉飯店", hotelAddress: "新潟縣妙高市赤倉溫泉", hotelInfo: "預約編號：#AKAKURA-2026", memo: "抵達後請記得先至雪具店領取裝備，並確認隔天集合時間。",
+      events: [
+        { time: "08:30", title: "搭乘班機前往日本", map: "https://maps.google.com/?q=Airport", replies: [] },
+        { time: "下午", title: "搭乘專車直達赤倉溫泉區", map: "https://maps.google.com/?q=Akakura+Onsen", replies: [] },
+        { transit: "check-in 並領取赤倉雪具租借", replies: [] },
+        { time: "18:30", title: "晚餐推薦1：赤倉Kogen Hotel 暖心居酒屋", map: "https://maps.google.com/?q=Akakura+Izakaya", replies: [] },
+        { time: "19:30", title: "晚餐推薦2：妙高山菜拉麵亭", map: "https://maps.google.com/?q=Akakura+Ramen", replies: [] },
+        { time: "20:30", title: "赤倉溫泉街散策與行前會議", map: "https://maps.google.com/?q=Akakura+Dining", replies: [] }
+      ], backups: [] 
+    },
+    { 
+      day: 2, date: "2/14 (六)", hotel: "赤倉溫泉飯店", hotelAddress: "新潟縣妙高市赤倉溫泉", hotelInfo: "預約編號：#AKAKURA-2026", memo: "情人節滑雪日，祝大家滑得開心！",
+      events: [
+        { time: "08:00", title: "赤倉溫泉滑雪場集合開滑", map: "https://maps.google.com/?q=Akakura+Onsen+Ski+Area", replies: [] },
+        { time: "12:00", title: "雪場食堂午餐", map: "https://maps.google.com/?q=Akakura+Restaurant", replies: [] },
+        { time: "16:00", title: "滑雪結束，溫泉放鬆", map: "https://maps.google.com/?q=Onsen", replies: [] },
+        { time: "18:30", title: "晚餐推薦1：山麓手打蕎麥麵処", map: "https://maps.google.com/?q=Akakura+Soba", replies: [] },
+        { time: "19:30", title: "晚餐推薦2：妙高黑毛和牛燒肉", map: "https://maps.google.com/?q=Myoko+BBQ", replies: [] }
+      ], backups: [] 
+    },
+    { 
+      day: 3, date: "2/15 (日)", hotel: "赤倉溫泉飯店", hotelAddress: "新潟縣妙高市赤倉溫泉", hotelInfo: "預約編號：#AKAKURA-2026", memo: "",
+      events: [
+        { time: "08:30", title: "赤倉全区雪道自由滑行", map: "https://maps.google.com/?q=Akakura+Ski", replies: [] },
+        { time: "12:00", title: "山麓咖啡廳午餐", map: "https://maps.google.com/?q=Akakura+Cafe", replies: [] },
+        { time: "18:30", title: "晚餐推薦1：赤倉洋食 & 蛋包飯專賣", map: "https://maps.google.com/?q=Akakura+Western+Food", replies: [] },
+        { time: "19:30", title: "晚餐推薦2：在地人氣串燒居酒屋", map: "https://maps.google.com/?q=Akakura+Yakitori", replies: [] }
+      ], backups: [] 
+    },
+    { 
+      day: 4, date: "2/16 (一)", hotel: "赤倉溫泉飯店", hotelAddress: "新潟縣妙高市赤倉溫泉", hotelInfo: "預約編號：#AKAKURA-2026", memo: "",
+      events: [
+        { time: "09:00", title: "赤倉觀光度假村雪場挑戰", map: "https://maps.google.com/?q=Akakura+Kanko+Resort", replies: [] },
+        { time: "18:30", title: "晚餐推薦1：新潟越光米壽司屋", map: "https://maps.google.com/?q=Akakura+Sushi", replies: [] },
+        { time: "19:30", title: "晚餐推薦2：起司鍋與溫馨小館", map: "https://maps.google.com/?q=Akakura+Cheese+Fondue", replies: [] }
+      ], backups: [] 
+    },
+    { 
+      day: 5, date: "2/17 (二)", hotel: "赤倉溫泉飯店", hotelAddress: "新潟縣妙高市赤倉溫泉", hotelInfo: "預約編號：#AKAKURA-2026", memo: "",
+      events: [
+        { time: "09:00", title: "粉雪尋找與滑雪特訓", map: "https://maps.google.com/?q=Akakura+Ski", replies: [] },
+        { time: "18:30", title: "晚餐推薦1：熱呼呼味噌厚切豬排定食", map: "https://maps.google.com/?q=Akakura+Tonkatsu", replies: [] },
+        { time: "19:30", title: "晚餐推薦2：暖爐邊海鮮雜炊", map: "https://maps.google.com/?q=Akakura+Hotpot", replies: [] }
+      ], backups: [] 
+    },
+    { 
+      day: 6, date: "2/18 (三)", hotel: "赤倉溫泉飯店", hotelAddress: "新潟縣妙高市赤倉溫泉", hotelInfo: "預約編號：#AKAKURA-2026", memo: "",
+      events: [
+        { time: "09:00", title: "滑雪空拍與自由滑行日", map: "https://maps.google.com/?q=Akakura+Ski", replies: [] },
+        { time: "18:30", title: "晚餐推薦1：窯烤拿坡里披薩專賣", map: "https://maps.google.com/?q=Akakura+Pizza", replies: [] },
+        { time: "19:30", title: "晚餐推薦2：越後鄉土料理小料理屋", map: "https://maps.google.com/?q=Akakura+Local+Food", replies: [] }
+      ], backups: [] 
+    },
+    { 
+      day: 7, date: "2/19 (四)", hotel: "赤倉溫泉飯店", hotelAddress: "新潟縣妙高市赤倉溫泉", hotelInfo: "預約編號：#AKAKURA-2026", memo: "",
+      events: [
+        { time: "09:00", title: "最後衝刺滑雪 / 採買紀念品", map: "https://maps.google.com/?q=Akakura+Shops", replies: [] },
+        { time: "18:30", title: "晚餐推薦1：滑雪慶功宴 燒肉放題", map: "https://maps.google.com/?q=Akakura+Yakiniku", replies: [] },
+        { time: "19:30", title: "晚餐推薦2：溫泉街深夜食堂", map: "https://maps.google.com/?q=Akakura+Midnight+Dining", replies: [] }
+      ], backups: [] 
+    },
+    { 
+      day: 8, date: "2/20 (五)", hotel: "市區商務旅館", hotelAddress: "市中心車站旁", hotelInfo: "預約代號：CITY-AKAKURA", memo: "準備移動到市區，行李請前一晚收拾好。",
+      events: [
+        { time: "上午", title: "離開赤倉前往市區", map: "https://maps.google.com/?q=Station", replies: [] },
+        { time: "下午", title: "市區逛街與最後採買", map: "https://maps.google.com/?q=Downtown", replies: [] },
+        { time: "18:30", title: "晚餐推薦1：市區站前屋台拉麵", map: "https://maps.google.com/?q=Station+Ramen", replies: [] },
+        { time: "19:30", title: "晚餐推薦2：在地人氣居酒屋", map: "https://maps.google.com/?q=City+Izakaya", replies: [] }
+      ], backups: [] 
+    },
+    { 
+      day: 9, date: "2/21 (六)", hotel: "賦歸", hotelAddress: "準備搭機", hotelInfo: "行程結束快樂返台", memo: "",
+      events: [
+        { time: "下午", title: "前往機場搭機返回台灣", map: "https://maps.google.com/?q=Airport", replies: [] }
+      ], backups: [] 
+    }
+  ];
+
+  let currentUser = localStorage.getItem('akakura_user') || 'Ally';
+  
+  let userFlights = { 
+    "Ally": { depart: "長榮 BR198 08:30", return: "長榮 BR197 15:00" }, 
+    "Lewis": { depart: "長榮 BR198 08:30", return: "長榮 BR197 15:00" }, 
+    "Adam": { depart: "長榮 BR198 08:30", return: "長榮 BR197 15:00" }, 
+    "Owen": { depart: "長榮 BR198 08:30", return: "長榮 BR197 15:00" } 
+  };
+
+  let itineraryData = defaultItineraryData;
+  let notifications = []; 
+  let currentDay = 1;
+  let currentRate = 0.21;
+  let expenses = [];
+  let bookingData = {};
+  let myPieChart = null;
+  let editingEventIndex = null;
+  let replyingEventIndex = null;
+  let settlementCurrency = 'TWD';
+
+  const chatSvgIcon = `<svg class="msg-icon-svg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>`;
+  const moneySvgIcon = `<svg class="money-icon-inline" viewBox="0 0 24 24"><path d="M19 5H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"></path><line x1="12" y1="8" x2="12" y2="16"></line><path d="M15.5 11.5c0-.8-.7-1.5-1.5-1.5s-1.5.7-1.5 1.5.7 1.5 1.5 1.5 1.5.7 1.5 1.5-.7 1.5-1.5 1.5-1.5-.7-1.5-1.5"></path></svg>`;
+  
+  const categoryIcons = {
+    "食": `<svg viewBox="0 0 24 24"><path d="M18 2v6a3 3 0 0 1-3 3 3 3 0 0 1-3-3V2M15 2v20M6 2v8a3 3 0 0 0 3 3h1v9"></path></svg>`,
+    "衣": `<svg viewBox="0 0 24 24"><path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H5v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V10h1.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"></path></svg>`,
+    "住": `<svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>`,
+    "行": `<svg viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="2" ry="2"></rect><path d="M16 8h4l3 3v5h-7V8z"></path><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>`,
+    "育": `<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>`,
+    "樂": `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>`
+  };
+
+  function createSnowEffect() {
+    const snowCount = 35;
+    for (let i = 0; i < snowCount; i++) {
+      const snowflake = document.createElement('div');
+      snowflake.classList.add('snowflake');
+      const size = Math.random() * 5 + 3 + 'px';
+      snowflake.style.width = size;
+      snowflake.style.height = size;
+      snowflake.style.left = Math.random() * 100 + 'vw';
+      snowflake.style.animationDuration = Math.random() * 5 + 5 + 's';
+      snowflake.style.animationDelay = Math.random() * 5 + 's';
+      snowflake.style.opacity = Math.random() * 0.6 + 0.3;
+      document.body.appendChild(snowflake);
+    }
+  }
+
+  async function initApp() {
+    updateUserCirclesUI(currentUser);
+    fetchExchangeRate();
+    createSnowEffect();
+
+    onSnapshot(docRef, (docSnap) => {
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        itineraryData = data.itinerary || defaultItineraryData;
+        expenses = data.expenses || [];
+        userFlights = data.flights || userFlights;
+        bookingData = data.bookings || {};
+        notifications = data.notifications || [];
+      } else {
+        syncToCloud();
+      }
+      renderDayButtons();
+      selectDay(currentDay);
+      renderExpense();
+      updateNotificationDot();
+      if(document.getElementById('tab-settlement').style.display === 'block') {
+        calculateSettlement();
+      }
+    });
+  }
+
+  async function syncToCloud() {
+    try {
+      await setDoc(docRef, {
+        itinerary: itineraryData,
+        expenses: expenses,
+        flights: userFlights,
+        bookings: bookingData,
+        notifications: notifications
+      }, { merge: true });
+    } catch (err) {
+      console.error("雲端同步失敗: ", err);
+    }
+  }
+
+  function addNotification(text) {
+    const newNotif = {
+      id: Date.now(),
+      text: text,
+      time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+      read: false
+    };
+    notifications.unshift(newNotif);
+    if(notifications.length > 30) notifications.pop();
+    syncToCloud();
+  }
+
+  function updateNotificationDot() {
+    const hasUnread = notifications.some(n => !n.read);
+    const dot = document.getElementById('notificationDot');
+    if(dot) dot.classList.toggle('active', hasUnread);
+  }
+
+  window.openNotificationModal = function() {
+    notifications.forEach(n => n.read = true);
+    syncToCloud();
+    updateNotificationDot();
+
+    const listContent = document.getElementById('notificationListContent');
+    listContent.innerHTML = notifications.length === 0 ? `<div style="color:var(--text-muted); text-align:center;">目前尚無團隊動態</div>` : notifications.map(n => `
+      <div style="background:#F8FAFC; border:1px solid var(--border); padding:8px 10px; border-radius:6px; font-size:0.85rem;">
+        <div>${n.text}</div>
+        <div style="font-size:0.7rem; color:var(--text-muted); margin-top:2px; text-align:right;">${n.time}</div>
+      </div>`).join('');
+    document.getElementById('notificationModal').style.display = 'flex';
+  };
+  window.closeNotificationModal = function() {
+    document.getElementById('notificationModal').style.display = 'none';
+  };
+
+  window.changeCurrentUser = function(val) {
+    currentUser = val;
+    localStorage.setItem('akakura_user', val);
+    updateUserCirclesUI(val);
+    document.getElementById('payer').value = val;
+    renderDayButtons();
+    const maxDay = 9;
+    if (currentDay > maxDay) selectDay(maxDay);
+    else selectDay(currentDay);
+  };
+
+  function updateUserCirclesUI(val) {
+    ['Ally', 'Lewis', 'Adam', 'Owen'].forEach(name => {
+      const el = document.getElementById(`circle-${name}`);
+      if (el) el.classList.toggle('active', name === val);
+    });
+  }
+
+  function fetchExchangeRate() {
+    fetch('https://open.er-api.com/v6/latest/JPY')
+      .then(r => r.json())
+      .then(data => {
+        if (data?.rates?.TWD) {
+          currentRate = parseFloat(data.rates.TWD.toFixed(4));
+          document.getElementById('rateStatus').innerText = `即時匯率：1 JPY ≈ ${currentRate} TWD`;
+          document.getElementById('expRate').value = currentRate;
+          document.getElementById('calcRateTip').innerText = `即時匯率：1 JPY ≈ ${currentRate} TWD`;
+        }
+      }).catch(() => {
+        document.getElementById('rateStatus').innerText = `預設匯率：1 JPY = ${currentRate} TWD`;
+      });
+  }
+
+  window.convertCurrency = function(type) {
+    const jpyInput = document.getElementById('calcJPY');
+    const twdInput = document.getElementById('calcTWD');
+    if (type === 'JPY') {
+      const val = parseFloat(jpyInput.value);
+      twdInput.value = isNaN(val) ? '' : (val * currentRate).toFixed(1);
+    } else {
+      const val = parseFloat(twdInput.value);
+      jpyInput.value = isNaN(val) ? '' : Math.round(val / currentRate);
+    }
+  };
+
+  window.switchTab = function(tabName) {
+    document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+    document.querySelectorAll('.nav-tabs button').forEach(el => el.classList.remove('active'));
+    document.getElementById(`tab-${tabName}`).style.display = 'block';
+    event.target.classList.add('active');
+    if(tabName === 'settlement') calculateSettlement();
+  };
+
+  window.toggleRateInput = function() {
+    const curr = document.getElementById('currency').value;
+    document.getElementById('rateGroup').style.display = curr === 'TWD' ? 'none' : 'block';
+  };
+
+  window.syncMapQuery = function(val) {
+    document.getElementById('customMapQuery').value = val;
+  };
+
+  function renderDayButtons() {
+    const container = document.getElementById('dayButtons');
+    container.innerHTML = itineraryData.map(item => {
+      return `
+        <button class="day-btn" id="day-btn-${item.day}" onclick="selectDay(${item.day})">
+          D${item.day}<br><span style="font-size:0.7rem">${item.date.split(' ')[0]}</span>
+        </button>
+      `;
+    }).join('');
+  }
+
+  window.selectDay = function(dayNum) {
+    currentDay = dayNum;
+    document.querySelectorAll('.day-btn').forEach(btn => btn.classList.remove('active'));
+    const targetBtn = document.getElementById(`day-btn-${dayNum}`);
+    if(targetBtn) targetBtn.classList.add('active');
+    document.getElementById('backupDayNum').innerText = dayNum;
+    
+    const data = itineraryData[dayNum - 1];
+    const w = weatherHistoryData[dayNum] || { loc: "赤倉雪場", temp: "-3°C - 2°C", desc: "晴朗雪景。" };
+
+    renderHotelSection(data);
+    renderMemoSection(data);
+
+    let weatherHTML = `<div class="weather-box"><div><strong>${w.loc}</strong> - ${w.desc}</div><div class="weather-temp">${w.temp}</div></div>`;
+    let flightBox = '';
+    if (dayNum === 1 && userFlights[currentUser]?.depart) flightBox = `<div class="flight-info-box"><strong>${currentUser}</strong> 去程：${userFlights[currentUser].depart}</div>`;
+    else if (dayNum === 9 && userFlights[currentUser]?.return) flightBox = `<div class="flight-info-box"><strong>${currentUser}</strong> 回程：${userFlights[currentUser].return}</div>`;
+
+    let eventsHTML = data.events.map((e, idx) => {
+      const dotActive = (e.replies && e.replies.length > 0) ? 'active' : '';
+      if (e.transit) {
+        return `
+          <div class="timeline-item">
+            <input type="number" class="item-order-input" value="${idx + 1}" onchange="changeEventOrder(${idx}, this.value)">
+            <div class="timeline-content"><div class="transit-info">${e.transit}</div></div>
+            <div class="btn-action-group">
+              <button class="msg-icon-btn" onclick="openReplyModal(${idx})" title="討論與留言">${chatSvgIcon}<span class="unread-dot ${dotActive}"></span></button>
+              <button class="btn-edit-item" onclick="openEditEventModal(${idx})">編輯</button>
+              <button class="btn-delete" onclick="deleteEvent(${idx}, false)">✕</button>
+            </div>
+          </div>`;
+      }
+      return `
+        <div class="timeline-item">
+          <input type="number" class="item-order-input" value="${idx + 1}" onchange="changeEventOrder(${idx}, this.value)">
+          <div class="timeline-content"><strong style="color:var(--text-muted);">${e.time || ''}</strong> - <a href="${e.map}" target="_blank" class="map-link">${e.title}</a></div>
+          <div class="btn-action-group">
+            <button class="msg-icon-btn" onclick="openReplyModal(${idx})" title="討論與留言">${chatSvgIcon}<span class="unread-dot ${dotActive}"></span></button>
+            <button class="btn-edit-item" onclick="openEditEventModal(${idx})">編輯</button>
+            <button class="btn-delete" onclick="deleteEvent(${idx}, false)">✕</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    document.getElementById('dayContent').innerHTML = `<h3 style="margin:4px 0 8px 0; font-size:0.95rem;">Day ${data.day} - ${data.date}</h3>${weatherHTML}${flightBox}${eventsHTML}`;
+    renderBackupEvents(data.backups || []);
+  };
+
+  window.changeEventOrder = function(oldIndex, newOrderVal) {
+    const newIndex = parseInt(newOrderVal) - 1;
+    const events = itineraryData[currentDay - 1].events;
+    if (isNaN(newIndex) || newIndex < 0 || newIndex >= events.length) return selectDay(currentDay);
+    const item = events.splice(oldIndex, 1)[0];
+    events.splice(newIndex, 0, item);
+    syncToCloud();
+    selectDay(currentDay);
+  };
+
+  function renderHotelSection(data) {
+    document.getElementById('hotelCheckinSection').innerHTML = `
+      <div class="hotel-checkin-card">
+        <div class="hotel-checkin-header">
+          <div class="hotel-checkin-title">住宿：${data.hotel || '未設定'}</div>
+          <div style="display:flex; gap:4px;">
+            <button class="btn-hotel-show" onclick="openShowHotelModal()">出示</button>
+            <button class="btn-hotel-action" onclick="openHotelModal()">編輯</button>
+          </div>
+        </div>
+        <div style="font-size:0.8rem; color:var(--text-muted); word-break:break-all;">地址：${data.hotelAddress || '無'}</div>
+      </div>`;
+  }
+
+  function renderMemoSection(data) {
+    const container = document.getElementById('dayMemoContainer');
+    if (!data.memo) {
+      container.innerHTML = `
+        <div style="margin-bottom:12px; text-align:right;">
+          <button class="btn-memo-action btn-memo-edit" style="background:#FEF3C7; padding:4px 8px; border:1px solid #FDE68A; border-radius:4px;" onclick="openMemoModal()">+ 新增今日備註</button>
+        </div>`;
+      return;
+    }
+    container.innerHTML = `
+      <div class="memo-section">
+        <div class="memo-text-content">📝 <strong>備註：</strong>${data.memo}</div>
+        <div class="memo-action-group">
+          <button class="btn-memo-action btn-memo-edit" onclick="openMemoModal()">編輯</button>
+          <button class="btn-memo-action btn-memo-delete" onclick="deleteMemo()">刪除</button>
+        </div>
+      </div>
+      <div style="margin-bottom:12px;"></div>`;
+  }
+
+  window.openMemoModal = function() {
+    const data = itineraryData[currentDay - 1];
+    document.getElementById('memoModalDayNum').innerText = currentDay;
+    document.getElementById('memoModalInput').value = data.memo || '';
+    document.getElementById('memoModal').style.display = 'flex';
+  };
+  window.closeMemoModal = function() { document.getElementById('memoModal').style.display = 'none'; };
+  window.saveMemoData = function() {
+    const data = itineraryData[currentDay - 1];
+    data.memo = document.getElementById('memoModalInput').value;
+    syncToCloud();
+    closeMemoModal();
+    selectDay(currentDay);
+  };
+  window.deleteMemo = function() {
+    if (confirm("確定要刪除此備註嗎？")) {
+      const data = itineraryData[currentDay - 1];
+      data.memo = "";
+      syncToCloud();
+      selectDay(currentDay);
+    }
+  };
+
+  window.openHotelModal = function() {
+    const data = itineraryData[currentDay - 1];
+    document.getElementById('hotelModalDayNum').innerText = currentDay;
+    document.getElementById('hotelModalName').value = data.hotel || '';
+    document.getElementById('hotelModalAddress').value = data.hotelAddress || '';
+    document.getElementById('hotelModalInfo').value = data.hotelInfo || '';
+    document.getElementById('hotelModal').style.display = 'flex';
+  };
+  window.closeHotelModal = function() { document.getElementById('hotelModal').style.display = 'none'; };
+  window.saveHotelData = function() {
+    const data = itineraryData[currentDay - 1];
+    data.hotel = document.getElementById('hotelModalName').value;
+    data.hotelAddress = document.getElementById('hotelModalAddress').value;
+    data.hotelInfo = document.getElementById('hotelModalInfo').value;
+    data.hotelMap = `https://maps.google.com/?q=${encodeURIComponent(data.hotelAddress)}`;
+    syncToCloud();
+    closeHotelModal();
+    selectDay(currentDay);
+  };
+
+  window.openShowHotelModal = function() {
+    const data = itineraryData[currentDay - 1];
+    document.getElementById('showHotelContent').innerHTML = `<strong>${data.hotel || ''}</strong><br>地址：${data.hotelAddress || ''}<br>${(data.hotelInfo || '').replace(/\n/g, '<br>')}`;
+    document.getElementById('showHotelModal').style.display = 'flex';
+  };
+  window.closeShowHotelModal = function() { document.getElementById('showHotelModal').style.display = 'none'; };
+
+  window.openEditEventModal = function(index) {
+    editingEventIndex = index;
+    const event = itineraryData[currentDay - 1].events[index];
+    document.getElementById('editEventTime').value = event.time || '';
+    document.getElementById('editEventTitle').value = event.title || event.transit || '';
+    document.getElementById('editEventMap').value = event.map ? decodeURIComponent(event.map.split('q=')[1] || '') : '';
+    document.getElementById('editEventModal').style.display = 'flex';
+  };
+  window.closeEditEventModal = function() { document.getElementById('editEventModal').style.display = 'none'; editingEventIndex = null; };
+  window.saveEditEvent = function() {
+    if (editingEventIndex === null) return;
+    const event = itineraryData[currentDay - 1].events[editingEventIndex];
+    event.time = document.getElementById('editEventTime').value;
+    const newTitle = document.getElementById('editEventTitle').value;
+    if(event.transit) event.transit = newTitle; else event.title = newTitle;
+    const mapQuery = document.getElementById('editEventMap').value;
+    if(mapQuery) event.map = `https://maps.google.com/?q=${encodeURIComponent(mapQuery)}`;
+    syncToCloud();
+    closeEditEventModal();
+    selectDay(currentDay);
+  };
+
+  window.openReplyModal = function(index) {
+    replyingEventIndex = index;
+    document.getElementById('replyUserTag').innerText = currentUser;
+    renderReplyList();
+    document.getElementById('replyModal').style.display = 'flex';
+  };
+  window.closeReplyModal = function() { document.getElementById('replyModal').style.display = 'none'; replyingEventIndex = null; selectDay(currentDay); };
+
+  function renderReplyList() {
+    const event = itineraryData[currentDay - 1].events[replyingEventIndex];
+    if(!event.replies) event.replies = [];
+    const container = document.getElementById('replyListContent');
+    container.innerHTML = event.replies.length === 0 ? `<div style="color:var(--text-muted); text-align:center;">尚無討論留言</div>` : event.replies.map((r, rIdx) => `
+      <div style="border-bottom:1px solid #CBD5E1; padding:6px 0; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div style="flex:1; word-break:break-all;"><strong>${r.user}</strong>: <span id="reply-text-${rIdx}">${r.text}</span> <span style="font-size:0.7rem; color:#888;">(${r.time})</span></div>
+        <div style="display:flex; gap:4px; flex-shrink:0;">
+          ${r.user === currentUser ? `<button class="btn-edit-item" onclick="editReply(${rIdx})">編輯</button><button class="btn-delete" onclick="deleteReply(${rIdx})">✕</button>` : ''}
+        </div>
+      </div>`).join('');
+  }
+
+  window.submitReply = function() {
+    const text = document.getElementById('replyInputText').value;
+    if(!text) return alert("請輸入回覆內容");
+    const event = itineraryData[currentDay - 1].events[replyingEventIndex];
+    if(!event.replies) event.replies = [];
+    event.replies.push({ user: currentUser, text: text, time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) });
+    
+    addNotification(`💬 [${currentUser}] 在 Day ${currentDay} 的「${event.title || event.transit || '行程'}」新增了留言：${text}`);
+    
+    syncToCloud();
+    document.getElementById('replyInputText').value = '';
+    renderReplyList();
+  };
+
+  window.editReply = function(rIdx) {
+    const event = itineraryData[currentDay - 1].events[replyingEventIndex];
+    const newText = prompt("修改留言內容：", event.replies[rIdx].text);
+    if(newText !== null && newText.trim() !== "") {
+      event.replies[rIdx].text = newText.trim();
+      syncToCloud();
+      renderReplyList();
+    }
+  };
+
+  window.deleteReply = function(rIdx) {
+    if(confirm("確定刪除此則留言嗎？")) {
+      const event = itineraryData[currentDay - 1].events[replyingEventIndex];
+      event.replies.splice(rIdx, 1);
+      syncToCloud();
+      renderReplyList();
+    }
+  };
+
+  function renderBackupEvents(backups) {
+    const container = document.getElementById('backupEventsList');
+    container.innerHTML = (!backups || backups.length === 0) ? `<div style="font-size:0.8rem; color:var(--text-muted); text-align:center;">無備用行程</div>` : backups.map((b, idx) => `
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.85rem; padding:4px 0; border-bottom:1px solid var(--border); gap:4px;">
+        <div style="overflow:hidden; text-overflow:ellipsis;"><a href="${b.map}" target="_blank" class="map-link">${b.title}</a></div>
+        <div style="display:flex; gap:4px; flex-shrink:0;"><button class="btn-move-in" onclick="moveBackupToMain(${idx})">加入</button><button class="btn-delete" onclick="deleteEvent(${idx}, true)">✕</button></div>
+      </div>`).join('');
+  }
+
+  window.moveBackupToMain = function(idx) {
+    const dayObj = itineraryData[currentDay - 1];
+    const item = dayObj.backups.splice(idx, 1)[0];
+    if(!item.replies) item.replies = [];
+    dayObj.events.push(item);
+    syncToCloud();
+    selectDay(currentDay);
+  };
+
+  window.openFlightModal = function() {
+    document.getElementById('flightUserTitle').innerText = currentUser;
+    document.getElementById('flightDepart').value = userFlights[currentUser]?.depart || '';
+    document.getElementById('flightReturn').value = userFlights[currentUser]?.return || '';
+    document.getElementById('flightModal').style.display = 'flex';
+  };
+  window.closeFlightModal = function() { document.getElementById('flightModal').style.display = 'none'; };
+  window.saveFlightData = function() {
+    userFlights[currentUser] = { depart: document.getElementById('flightDepart').value, return: document.getElementById('flightReturn').value };
+    syncToCloud();
+    closeFlightModal();
+    selectDay(currentDay);
+  };
+
+  window.deleteEvent = function(idx, isBackup) {
+    if(confirm("確定刪除？")) {
+      if(isBackup) itineraryData[currentDay - 1].backups.splice(idx, 1);
+      else itineraryData[currentDay - 1].events.splice(idx, 1);
+      syncToCloud();
+      selectDay(currentDay);
+    }
+  };
+
+  window.addCustomEvent = function(isBackup) {
+    const time = document.getElementById('customTime').value || "彈性";
+    const title = document.getElementById('customTitle').value;
+    const mapQuery = document.getElementById('customMapQuery').value || title;
+    if (!title) return alert("請輸入名稱");
+    const newItem = { time, title, map: `https://maps.google.com/?q=${encodeURIComponent(mapQuery)}`, replies: [] };
+    
+    if(isBackup) {
+      if(!itineraryData[currentDay - 1].backups) itineraryData[currentDay - 1].backups = [];
+      itineraryData[currentDay - 1].backups.push(newItem);
+    } else {
+      itineraryData[currentDay - 1].events.push(newItem);
+      addNotification(`📌 [${currentUser}] 新增了 Day ${currentDay} 行程：「${title}」`);
+    }
+    
+    syncToCloud();
+    document.getElementById('customTime').value = '';
+    document.getElementById('customTitle').value = '';
+    document.getElementById('customMapQuery').value = '';
+    selectDay(currentDay);
+  };
+
+  window.openExportModal = function() {
+    const data = itineraryData[currentDay - 1];
+    document.getElementById('exportDaySubtitle').innerText = `Day ${data.day} - ${data.date}`;
+    document.getElementById('exportTimelineContent').innerHTML = data.events.map(e => `
+      <div class="export-item"><div class="export-time">${e.time || '彈性'}</div><div class="export-title">${e.title || e.transit}</div></div>`).join('');
+    document.getElementById('exportModal').style.display = 'flex';
+  };
+  window.closeExportModal = function() { document.getElementById('exportModal').style.display = 'none'; };
+
+  window.addExpense = function() {
+    const title = document.getElementById('expTitle').value;
+    const category = document.getElementById('expCategory').value;
+    const amount = parseFloat(document.getElementById('expAmount').value);
+    const currency = document.getElementById('currency').value;
+    const rate = parseFloat(document.getElementById('expRate').value) || currentRate;
+    const payer = document.getElementById('payer').value;
+    
+    let splitMembers = [];
+    const checkboxes = document.querySelectorAll('input[name="splitMember"]:checked');
+    checkboxes.forEach(cb => splitMembers.push(cb.value));
+    
+    if (splitMembers.length === 0) return alert("請至少勾選一位分攤對象！");
+    if (!title || isNaN(amount)) return alert("請填寫完整資訊");
+
+    expenses.push({ id: Date.now(), title, category, amount, currency, rate, payer, splitMembers, isSettled: false });
+    
+    addNotification(`💰 [${payer}] 新增了消費：「${title}」(${currency === 'TWD' ? 'NT$' : '¥'} ${amount.toLocaleString()})`);
+
+    syncToCloud();
+    document.getElementById('expTitle').value = '';
+    document.getElementById('expAmount').value = '';
+    document.querySelectorAll('input[name="splitMember"]').forEach(cb => cb.checked = true);
+    
+    renderExpense();
+  };
+
+  window.toggleExpenseSettled = function(id) {
+    const item = expenses.find(i => i.id === id);
+    if(item) { item.isSettled = !item.isSettled; syncToCloud(); renderExpense(); }
+  };
+
+  window.deleteExpense = function(id) {
+    if(confirm("確定刪除？")) {
+      expenses = expenses.filter(i => i.id !== id);
+      syncToCloud();
+      renderExpense();
+    }
+  };
+
+  function renderExpense() {
+    const list = document.getElementById('expenseList');
+    list.innerHTML = expenses.length === 0 ? `<div style="font-size:0.8rem; color:var(--text-muted); text-align:center;">無消費紀錄</div>` : expenses.map(item => {
+      let membersText = `分攤: ${item.splitMembers ? item.splitMembers.join(', ') : '全選'}`;
+      return `
+      <div class="item-card ${item.isSettled ? 'settled' : ''}">
+        <div style="flex:1; min-width:0;">
+          <strong style="word-break:break-all;">${item.title}</strong> <span class="badge-cat">${categoryIcons[item.category] || ''} ${item.category}</span> <span class="badge">${item.payer}代墊</span> <span style="font-size:0.7rem; color:var(--text-muted);">(${membersText})</span>
+          <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px; display:flex; gap:8px;">
+            <button class="btn-edit-item" style="color:${item.isSettled ? '#2E7D32' : 'var(--primary-dark)'}; font-weight:500;" onclick="toggleExpenseSettled(${item.id})">${item.isSettled ? '已結清 (取消)' : '標記結清'}</button>
+            <button class="btn-delete" onclick="deleteExpense(${item.id})">刪除</button>
+          </div>
+        </div>
+        <div style="text-align:right; flex-shrink:0;"><strong>${moneySvgIcon}${item.currency === 'TWD' ? 'NT$' : '¥'} ${item.amount.toLocaleString()}</strong></div>
+      </div>`;
+    }).join('');
+  }
+
+  window.setSettlementCurrency = function(curr) {
+    settlementCurrency = curr;
+    document.getElementById('settleCurTWD').classList.toggle('active', curr === 'TWD');
+    document.getElementById('settleCurJPY').classList.toggle('active', curr === 'JPY');
+    calculateSettlement();
+  };
+
+  function calculateSettlement() {
+    const people = ["Ally", "Lewis", "Adam", "Owen"];
+    let balance = { "Ally": 0, "Lewis": 0, "Adam": 0, "Owen": 0 };
+    let personalTotalCost = { "Ally": 0, "Lewis": 0, "Adam": 0, "Owen": 0 };
+    let categoryTotals = { "食": 0, "衣": 0, "住": 0, "行": 0, "育": 0, "樂": 0 };
+
+    expenses.forEach(item => {
+      const twd = item.currency === 'TWD' ? item.amount : (item.amount * item.rate);
+      categoryTotals[item.category] = (categoryTotals[item.category] || 0) + twd;
+      
+      const members = item.splitMembers || people;
+      const shareAmount = twd / members.length;
+      
+      members.forEach(p => {
+        if(personalTotalCost[p] !== undefined) personalTotalCost[p] += shareAmount;
+      });
+    });
+
+    const currSymbol = settlementCurrency === 'TWD' ? 'NT$' : '¥';
+    const convertRate = settlementCurrency === 'TWD' ? 1 : (1 / currentRate);
+
+    document.getElementById('totalCostTitle').innerText = `個人總花費估算 (${settlementCurrency})`;
+    document.getElementById('chartTitle').innerText = `赤倉消費分類分析 (${settlementCurrency})`;
+
+    document.getElementById('totalCostGrid').innerHTML = people.map(p => `
+      <div class="total-cost-item"><div class="name">${p}</div><div class="val">${moneySvgIcon}${currSymbol} ${Math.round(personalTotalCost[p] * convertRate).toLocaleString()}</div></div>`).join('');
+
+    renderPieChart(categoryTotals, convertRate, currSymbol);
+
+    expenses.filter(i => !i.isSettled).forEach(item => {
+      const twd = item.currency === 'TWD' ? item.amount : (item.amount * item.rate);
+      balance[item.payer] += twd;
+      
+      const members = item.splitMembers || people;
+      const shareAmount = twd / members.length;
+      
+      members.forEach(p => {
+        if(balance[p] !== undefined) balance[p] -= shareAmount;
+      });
+    });
+
+    document.getElementById('settlementResult').innerHTML = people.map(p => {
+      const amt = Math.round(balance[p] * convertRate);
+      let text = amt >= 0 ? `應收 ${moneySvgIcon}${currSymbol} ${amt.toLocaleString()}` : `應付 ${moneySvgIcon}${currSymbol} ${Math.abs(amt).toLocaleString()}`;
+      if (amt === 0) text = `已結清`;
+      return `<div style="display:flex; justify-content:space-between; font-size:0.85rem; padding:6px 0; border-bottom:1px solid var(--border);"><strong>${p}</strong><span>${text}</span></div>`;
+    }).join('');
+  }
+
+  function renderPieChart(catTotals, convertRate, currSymbol) {
+    const ctx = document.getElementById('categoryChart').getContext('2d');
+    if (myPieChart) myPieChart.destroy();
+    myPieChart = new Chart(ctx, {
+      type: 'pie',
+      data: {
+        labels: ['食', '衣', '住', '行', '育', '樂'],
+        datasets: [{ data: ['食', '衣', '住', '行', '育', '樂'].map(cat => Math.round((catTotals[cat] || 0) * convertRate)), backgroundColor: ['#1A365D', '#3182CE', '#63B3ED', '#CBD5E1', '#4A5568', '#E2E8F0'], borderWidth: 1 }]
+      },
+      options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+    });
+  }
+
+  window.clearCloudData = function() {
+    if(confirm("確定要重設雲端資料嗎？這會清除所有人的行程與記帳。")) {
+      deleteDoc(docRef).then(() => location.reload());
+    }
+  };
+
+  initApp();
+</script>
+
+</body>
+</html>
